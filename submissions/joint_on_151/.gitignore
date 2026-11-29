@@ -1,0 +1,11 @@
+build/
+checkpoints/
+inflated/
+__pycache__/
+*.pyc
+*.raw
+frames.pt
+targets_dali.pt
+costs_*.npy
+archive.pack.json
+*.so

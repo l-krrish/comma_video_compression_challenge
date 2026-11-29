@@ -1,0 +1,32 @@
+{
+  "archives": {
+    "archive_pr151.zip": {
+      "bytes": 164361,
+      "sha256": "9e2de76d931c5a7aca29f7e9008c4d77b34ec037d042113e2fd082607391f315",
+      "source": "https://github.com/darskkaa/comma_video_compression_challenge/releases/download/v1.0/archive.zip",
+      "score_reported": 0.125627
+    },
+    "archive_pr152.zip": {
+      "bytes": 163284,
+      "sha256": "3d0ceeae393aa6291f79087045327b4140c7e90285a8aeb7b6d6de4f316cee64",
+      "source": "https://github.com/Jgolding1998/comma_video_compression_challenge/releases/download/size-matters-v1/archive.zip",
+      "score_reported": 0.124911747
+    },
+    "archive_pr153.zip": {
+      "bytes": 163089,
+      "sha256": "52a98a5f7840648c5b08fe958ac42d14e31f8a1e5452c72995f212a538e144a4",
+      "source": "https://github.com/hypery11/comma_video_compression_challenge/releases/download/hypery11-carrier-joint-20261104/archive.zip",
+      "score_reported": 0.12478190471791535
+    }
+  },
+  "vendors": {
+    "pr151": "darskkaa/comma_video_compression_challenge@darskkaa_rdo",
+    "pr152": "Jgolding1998/comma_video_compression_challenge@size-matters",
+    "pr153": "hypery11/comma_video_compression_challenge@hypery11/carrier-joint-20261104",
+    "pr146": "RChang06/comma_video_compression_challenge@joint_hops",
+    "joint_hops_tools": "https://github.com/RChang06/comma_joint_hops",
+    "semantic_folded": "https://github.com/tensorsofthewall/comma_semantic_folded",
+    "rc64_encoder": "codexblack/CommaVideoCompressionChallenge_ExperimentBook"
+  },
+  "target": "beat 0.1247819 via joint cycles/hops on #151 state + #153 lossless pack"
+}

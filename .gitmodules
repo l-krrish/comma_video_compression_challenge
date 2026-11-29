@@ -1,0 +1,6 @@
+[submodule "submissions/joint_on_151/vendor/joint_hops_tools"]
+	path = submissions/joint_on_151/vendor/joint_hops_tools
+	url = https://github.com/RChang06/comma_joint_hops.git
+[submodule "submissions/joint_on_151/vendor/semantic_folded"]
+	path = submissions/joint_on_151/vendor/semantic_folded
+	url = https://github.com/tensorsofthewall/comma_semantic_folded.git

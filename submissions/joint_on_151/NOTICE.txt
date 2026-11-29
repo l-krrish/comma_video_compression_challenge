@@ -1,0 +1,21 @@
+joint_on_151 — joint cycle/hop optimization on the #151 semantic state
+
+This submission builds on public challenge work. Credit:
+
+- #130 fesalfayed — semantic renderer + pose carrier foundation
+- #133 / #135 — CPR1 / polished semantic-pose-HPAC vehicle
+- #140 adpena (semantic_joint_ctxmix) — adaptive correctors, map search, carrier GN
+- #141 semantic_blocks — block container, FiLM pruning
+- #146 RChang06 (joint_hops) — joint cycles/hops training methodology and tooling
+  https://github.com/RChang06/comma_joint_hops
+- #150 tensorsofthewall (semantic_folded) — renderer folding, R-D polish
+  https://github.com/tensorsofthewall/comma_semantic_folded
+- #151 darskkaa (darskkaa_rdo) — improved HPAC (t−2), corrector context, compact renderer
+  archive SHA-256: 9e2de76d931c5a7aca29f7e9008c4d77b34ec037d042113e2fd082607391f315
+- #152 Jgolding1998 (size_matters) — lossless SMP3 packing (−1077 B)
+- #153 hypery11 (hypery11_carrier_joint) — lossless CGA2 carrier packing (−195 B)
+- codexblack ExperimentBook — RC64 encoder ABI used to re-emit token streams
+  https://github.com/codexblack/CommaVideoCompressionChallenge_ExperimentBook
+
+Inherited decoder sources under vendor/pr151 retain their original licenses.
+Lossless packers under vendor/pr152 and vendor/pr153 retain theirs.
