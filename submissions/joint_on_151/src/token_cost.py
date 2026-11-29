@@ -22,7 +22,7 @@ import torch
 
 from .native_libs import ensure_libs
 from .paths import CHECKPOINTS, EVAL_H, EVAL_W, N_PAIRS, NUM_CLASSES, PR151
-from .pr151_env import install_shims, setup_pr151
+from .pr151_env import install_shims, materialize_hpac, setup_pr151
 
 
 def load_state(state_dir: Path) -> dict:
@@ -51,7 +51,7 @@ def _probability_loop(state: dict, tokens: np.ndarray, device: torch.device, fra
     assert NC == NUM_CLASSES
     renderer_dir = PR151 / "external" / "pr141" / "cpr1"
     renderer = _load_renderer(renderer_dir)
-    base_hpac = materialize_ihs1(state["hpac_blob"], renderer)
+    base_hpac = materialize_hpac(state["hpac_blob"], renderer)
     model = renderer.load_hpac(base_hpac, device)
 
     # Optional t-2 branch from EXT record (same as token_decode).

@@ -26,7 +26,7 @@ import torch
 from .entropy.rc64 import NativeEncoder
 from .native_libs import ensure_libs
 from .paths import CHECKPOINTS, EVAL_H, EVAL_W, N_PAIRS, NUM_CLASSES, PR151
-from .pr151_env import install_shims, setup_pr151
+from .pr151_env import install_shims, materialize_hpac, setup_pr151
 from .token_cost import load_state
 
 
@@ -47,7 +47,7 @@ def encode(state: dict, tokens: np.ndarray, encoder_lib: Path, frames: int = N_P
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     renderer_dir = PR151 / "external" / "pr141" / "cpr1"
     renderer = _load_renderer(renderer_dir)
-    base_hpac = materialize_ihs1(state["hpac_blob"], renderer)
+    base_hpac = materialize_hpac(state["hpac_blob"], renderer)
     model = renderer.load_hpac(base_hpac, device)
 
     ext_payload = state.get("ext_payload") or b""
