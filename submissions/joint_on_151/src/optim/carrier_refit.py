@@ -56,35 +56,40 @@ def refit(state: dict, targets: dict, steps: int = 8, polish: int = 1,
     gt_pose = targets["pose"][:, :6].to(device).float()
 
     # Precompute master (odd) frames — carrier only affects even/frame0.
-    masters = []
+    # Kept on CPU as uint8 NHWC (~1.8 GB): a float32 copy of all 600 full-res frames on the GPU is
+    # 6.8 GiB and does not fit next to the autograd graph on a 15 GB T4.
+    masters = torch.empty((N_PAIRS, CAMERA_H, CAMERA_W, 3), dtype=torch.uint8)
     with torch.no_grad():
         for start in range(0, N_PAIRS, 8):
             end = min(start + 8, N_PAIRS)
             indices = torch.arange(start, end, device=device)
             sem = semantic(tokens[start:end].long(), indices)
             master = F.interpolate(sem, size=(CAMERA_H, CAMERA_W), mode="bilinear", align_corners=False)
-            masters.append(master.clamp(0, 255).round())
-    masters = torch.cat(masters, 0)  # [600,3,H,W]
+            masters[start:end] = master.clamp(0, 255).round().to(torch.uint8).permute(0, 2, 3, 1).cpu()
 
     log = []
+    bs = 16
+    n_chunks = math.ceil(N_PAIRS / bs)
     for step in range(steps):
-        carrier = torch.einsum("bk,kchw->bchw", coef, basis_n) / math.sqrt(renderer.CARRIER_DIM)
-        base = gray + amp * carrier
-        slave = F.interpolate(base.clamp(0, 255), size=(CAMERA_H, CAMERA_W),
-                              mode="bicubic", align_corners=False)
-        # STE round
-        slave_r = slave + (slave.round().clamp(0, 255) - slave).detach()
-        # Build pair batch [600,2,H,W,3]
-        pairs = torch.stack([slave_r.permute(0, 2, 3, 1), masters.permute(0, 2, 3, 1)], dim=1)
-        # Score pose over windows to fit memory
+        # Chunked forward + per-chunk backward: gradients on coef/gray/amp accumulate, so the result
+        # equals one backward over the mean loss, but only one chunk's graph is alive at a time.
         pose_loss = 0.0
-        bs = 16
         for i in range(0, N_PAIRS, bs):
-            pose_out, _ = net(pairs[i:i + bs])
-            err = pose_out["pose"][..., :6] - gt_pose[i:i + bs]
-            pose_loss = pose_loss + err.pow(2).mean()
-        pose_loss = pose_loss / math.ceil(N_PAIRS / bs)
-        pose_loss.backward()
+            j = min(i + bs, N_PAIRS)
+            carrier = torch.einsum("bk,kchw->bchw", coef[i:j], basis_n) / math.sqrt(renderer.CARRIER_DIM)
+            base = gray + amp * carrier
+            slave = F.interpolate(base.clamp(0, 255), size=(CAMERA_H, CAMERA_W),
+                                  mode="bicubic", align_corners=False)
+            # STE round
+            slave_r = slave + (slave.round().clamp(0, 255) - slave).detach()
+            pairs = torch.stack([slave_r.permute(0, 2, 3, 1), masters[i:j].to(device).float()], dim=1)
+            pose_out, _ = net(pairs)
+            err = pose_out["pose"][..., :6] - gt_pose[i:j]
+            chunk_loss = err.pow(2).mean() / n_chunks
+            chunk_loss.backward()
+            pose_loss += float(chunk_loss.detach())
+            del carrier, base, slave, slave_r, pairs, pose_out, err, chunk_loss
+        pose_loss = torch.tensor(pose_loss)
 
         with torch.no_grad():
             # Simple gradient descent with damping (proxy for GN).

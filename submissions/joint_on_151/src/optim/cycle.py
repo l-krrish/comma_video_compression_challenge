@@ -32,7 +32,8 @@ from .carrier_refit import refit
 
 
 def run_cycle(state_dir: Path, targets_path: Path, frames: str, rounds: int, k: int,
-              encode_archive: bool, do_score: bool, log_path: Path) -> dict:
+              encode_archive: bool, do_score: bool, log_path: Path,
+              carrier_refit: bool = False) -> dict:
     a, b = map(int, frames.split(":"))
     state_dir = Path(state_dir)
     state = load_state(state_dir)
@@ -63,14 +64,18 @@ def run_cycle(state_dir: Path, targets_path: Path, frames: str, rounds: int, k: 
     torch.save(bare, state_dir / "state.pt")
     tok.tofile(state_dir / "tokens.u8")
 
-    # 3) carrier refit
-    print("=== cycle: carrier refit ===", flush=True)
-    state = load_state(state_dir)
-    cref = refit(state, targets, steps=8, polish=1, retune_constants=True)
-    bare = {k: v for k, v in state.items() if k != "tokens"}
-    torch.save(bare, state_dir / "state.pt")
-    state["tokens"].tofile(state_dir / "tokens.u8")
-    record["carrier"] = {k: cref[k] for k in ("gray", "amplitude")}
+    # 3) carrier refit (opt-in). NOT serialized yet: splice_archive only replaces the token stream,
+    # and the #151 decoder hardcodes gray=127.5, so refit coefficients/gray/amplitude would be
+    # scored here but absent from archive_blk2.zip -> score would not match evaluate.sh.
+    if carrier_refit:
+        print("=== cycle: carrier refit (WARNING: not written to the archive) ===", flush=True)
+        state = load_state(state_dir)
+        cref = refit(state, targets, steps=8, polish=1, retune_constants=True)
+        bare = {k: v for k, v in state.items() if k != "tokens"}
+        torch.save(bare, state_dir / "state.pt")
+        state["tokens"].tofile(state_dir / "tokens.u8")
+        record["carrier"] = {k: cref[k] for k in ("gray", "amplitude")}
+        record["carrier_serialized"] = False
 
     # 4) encode + score
     archive_bytes = None
@@ -115,9 +120,11 @@ def main(argv=None) -> None:
     ap.add_argument("--encode", action="store_true")
     ap.add_argument("--score", action="store_true")
     ap.add_argument("--log", type=Path, default=CHECKPOINTS / "pareto.jsonl")
+    ap.add_argument("--carrier-refit", action="store_true",
+                    help="experimental: refit carrier (results are NOT written to the archive yet)")
     args = ap.parse_args(argv)
     run_cycle(args.state, args.targets, args.frames, args.rounds, args.k,
-              args.encode, args.score, args.log)
+              args.encode, args.score, args.log, carrier_refit=args.carrier_refit)
 
 
 if __name__ == "__main__":

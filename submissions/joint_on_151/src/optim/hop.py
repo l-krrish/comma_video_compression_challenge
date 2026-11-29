@@ -55,6 +55,13 @@ def perturb_renderer(state: dict, scale: float = 0.5, seed: int = 0) -> dict:
 
 def run_hop(state_dir: Path, targets_path: Path, frames: str, rounds: int, k: int,
             scale: float, seed: int, encode_archive: bool, do_score: bool, log_path: Path) -> dict:
+    # Guard: renderer weights are not serialized (splice_archive reuses #151's compressed models),
+    # and the perturbed renderer is saved to state.pt before any score check. Running this would
+    # score a renderer the archive does not contain and could irreversibly degrade the run state.
+    raise SystemExit(
+        "hop disabled: renderer changes are not written to the archive yet, and state.pt is "
+        "overwritten before the score is checked. Implement renderer serialization + accept/reject first."
+    )
     state_dir = Path(state_dir)
     state = load_state(state_dir)
     t0 = time.time()
