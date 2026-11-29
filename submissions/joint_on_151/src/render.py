@@ -48,6 +48,21 @@ def render_frames(state: dict, tokens: np.ndarray | None = None, device: torch.d
     # Match inflate_core.render_video37 numerics.
     basis_n = renderer.normalized_basis(basis)
 
+    # EXT records from the archive trailer, applied exactly as decoder.inflate_core.render_video37 does.
+    # EXT1 = per-pair grid residual added to the carrier base (frame 0 / PoseNet).
+    # EXT2 = master-frame correction; #151's inflate has no decoder for it, so refuse rather than diverge.
+    from decoder import extfmt
+    from decoder.inflate_core import grid_residual
+    ext_payload = state.get("ext_payload") or b""
+    exts = extfmt.parse_payload(ext_payload) if ext_payload else {"ext1": None, "ext2": None}
+    if exts.get("ext2") is not None:
+        raise NotImplementedError("archive has an EXT2 record; render.py cannot reproduce it")
+    resid = {}
+    if exts.get("ext1") is not None:
+        e1 = exts["ext1"]
+        for pid, q in e1["q"].items():
+            resid[int(pid)] = grid_residual(q, e1["step"], e1["fam"], device)
+
     out = torch.empty((N_PAIRS, 2, CAMERA_H, CAMERA_W, 3), dtype=torch.uint8)
     with torch.no_grad():
         for start in range(0, N_PAIRS, 8):
@@ -62,6 +77,9 @@ def render_frames(state: dict, tokens: np.ndarray | None = None, device: torch.d
             end = min(start + 64, N_PAIRS)
             carrier = torch.einsum("bk,kchw->bchw", coefficients[start:end], basis_n) / math.sqrt(renderer.CARRIER_DIM)
             base = gray_v + amp_v * carrier
+            for pair in range(start, end):
+                if pair in resid:
+                    base[pair - start] = base[pair - start] + resid[pair][None]
             slave = F.interpolate(base.clamp(0, 255).round(), size=(CAMERA_H, CAMERA_W),
                                   mode="bicubic", align_corners=False)
             slave = slave.clamp(0, 255).round().to(torch.uint8).permute(0, 2, 3, 1).cpu()
