@@ -28,7 +28,7 @@ def render_frames(state: dict, tokens: np.ndarray | None = None, device: torch.d
     setup_pr151()
     install_shims()
     from runtime.f26_inflate import _load_renderer
-    from runtime.frame0_selector import apply_pixel_mode
+    from runtime.frame0_selector import SelectorMode, apply_pixel_mode
 
     device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
     renderer = _load_renderer(PR151 / "external" / "pr141" / "cpr1")
@@ -71,6 +71,8 @@ def render_frames(state: dict, tokens: np.ndarray | None = None, device: torch.d
     if selector is not None:
         modes, indices = selector["modes"], selector["indices"]
         for mi, mode in enumerate(modes):
+            if isinstance(mode, (tuple, list)):
+                mode = SelectorMode(*mode)
             ids = np.flatnonzero(np.asarray(indices[:N_PAIRS]) == mi)
             if ids.size:
                 frames = out[ids, 0].numpy().copy()

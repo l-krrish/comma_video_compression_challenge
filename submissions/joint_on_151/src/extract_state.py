@@ -108,7 +108,12 @@ def extract(archive: Path, out_dir: Path) -> dict:
         selector = None
         if selector_blob is not None:
             modes, indices = decode_selector(selector_blob)
-            selector = {"modes": modes, "indices": indices}
+            # Store modes as plain int tuples (kind, a, b, c): the vendored SelectorMode class can be
+            # imported twice under the same name, which makes torch.save's pickler reject it.
+            selector = {
+                "modes": [(int(m.kind), int(m.a), int(m.b), int(m.c)) for m in modes],
+                "indices": np.asarray(indices),
+            }
 
         state = {
             "tokens": tokens.cpu().numpy().astype(np.uint8),
